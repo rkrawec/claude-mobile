@@ -18,6 +18,12 @@
     "icon": "./cards/icons/icon-192.png"
   },
   {
+    "name": "Money",
+    "path": "./money/",
+    "description": "Balances, investments and latest transactions.",
+    "icon": "./money/icons/icon-192.png"
+  },
+  {
     "name": "Dash",
     "path": "./dash/",
     "description": "One-tap jumping game. Do not hit the spikes.",

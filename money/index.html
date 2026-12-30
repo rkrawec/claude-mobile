@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- This page can hold a read-only key to real balances, so it may only load
+     its own files and may only talk to SimpleFIN. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://*.simplefin.org; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Money</title>
+<meta name="description" content="Balances, investments and latest transactions in one place.">
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Money">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="icon" href="./icons/icon-192.png">
+
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<!-- ============ dashboard ============ -->
+<section id="view-home" class="view" hidden>
+  <header class="header">
+    <div>
+      <h1>Money</h1>
+      <p class="muted" id="updated" role="status"></p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn" id="refresh">Refresh</button>
+      <a class="btn" href="#/connect">Connection</a>
+    </div>
+  </header>
+
+  <div class="notice" id="sample-notice" hidden>
+    <p><strong>This is sample data.</strong> Every account and amount here is made up.</p>
+    <a class="btn btn-accent" href="#/connect">Connect your accounts</a>
+  </div>
+  <div class="notice notice-warn" id="problems" role="alert" hidden></div>
+
+  <main class="board">
+    <div class="col">
+      <section class="panel" id="investments" aria-labelledby="inv-h">
+        <h2 id="inv-h">Investments</h2>
+        <p class="hero" id="inv-total"></p>
+        <div class="split" id="inv-bar" role="img"></div>
+        <ul class="legend" id="inv-legend"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="acc-h">
+        <div class="panel-head">
+          <h2 id="acc-h">Cash and investments</h2>
+          <a class="icon-btn" href="#/edit" aria-label="Rename, regroup or hide accounts">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20zM14.5 6l3.5 3.5"/></svg>
+          </a>
+        </div>
+        <div id="groups"></div>
+        <p class="total-row"><span>Total</span><span class="amount" id="total"></span></p>
+        <p class="muted small" id="total-note" hidden></p>
+      </section>
+    </div>
+
+    <section aria-labelledby="tx-h">
+      <h2 class="section-title" id="tx-h">Latest transactions</h2>
+      <div class="widgets" id="widgets"></div>
+    </section>
+  </main>
+</section>
+
+<!-- ============ one account ============ -->
+<section id="view-account" class="view narrow" hidden>
+  <nav class="navbar"><a class="link" href="#/">&larr; Dashboard</a></nav>
+  <div class="account-title" id="a-title"></div>
+  <p class="hero" id="a-balance"></p>
+  <p class="muted" id="a-meta"></p>
+  <section class="panel" id="a-holdings-panel">
+    <h2>Holdings</h2>
+    <ul class="rows" id="a-holdings"></ul>
+  </section>
+  <section class="panel">
+    <h2>Transactions</h2>
+    <ul class="rows" id="a-transactions"></ul>
+  </section>
+</section>
+
+<!-- ============ rename / regroup ============ -->
+<section id="view-edit" class="view narrow" hidden>
+  <nav class="navbar"><a class="link" href="#/">&larr; Done</a></nav>
+  <h1>Edit accounts</h1>
+  <p class="muted">These changes only affect how accounts look on this device.</p>
+  <div id="edit-list"></div>
+</section>
+
+<!-- ============ connection ============ -->
+<section id="view-connect" class="view narrow" hidden>
+  <nav class="navbar"><a class="link" href="#/">&larr; Dashboard</a></nav>
+
+  <div id="connect-off">
+    <h1>Connect your accounts</h1>
+    <p>Balances come through SimpleFIN Bridge, a paid service that gives this
+      app a read-only key. You sign in to your banks there, never here, and this
+      key cannot move money.</p>
+    <ol class="steps">
+      <li>Sign up at <a href="https://beta-bridge.simplefin.org/" target="_blank" rel="noopener noreferrer">SimpleFIN Bridge</a> and add each of your institutions.</li>
+      <li>Create a new app connection there and copy its setup token.</li>
+      <li>Paste the token below. Each token works once, so make a separate one for your phone and your computer.</li>
+    </ol>
+    <form id="connect-form" autocomplete="off">
+      <label class="field">
+        <span>Setup token</span>
+        <textarea id="token" rows="4" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+      </label>
+      <p class="error" id="connect-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-accent wide" id="connect-submit">Connect</button>
+    </form>
+    <p class="muted small">The key and your balances are stored only in this
+      browser. Do not connect on a shared computer.</p>
+  </div>
+
+  <div id="connect-on" hidden>
+    <h1>Connected</h1>
+    <p>This device has a read-only SimpleFIN key. Add or repair an institution at
+      <a href="https://beta-bridge.simplefin.org/" target="_blank" rel="noopener noreferrer">SimpleFIN Bridge</a>, then refresh the dashboard.</p>
+    <button type="button" class="btn btn-danger wide" id="disconnect">Disconnect and erase this device</button>
+    <p class="muted small">This erases the key, balances and transactions stored
+      here. To cancel the key itself, disable it at SimpleFIN Bridge too.</p>
+  </div>
+</section>
+
+<script src="./data.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
