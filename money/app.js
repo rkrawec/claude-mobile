@@ -323,10 +323,10 @@ async function refresh() {
   route(false);
 
   const now = Date.now();
-  // SimpleFIN allows 90 days at most. Later fetches only need recent weeks.
-  const since = now - (data.fetchedAt ? 45 : 89) * DAY;
-  // A long gap would leave a hole in the history, so fall back to the full window.
-  const from = data.fetchedAt && now - data.fetchedAt > 30 * DAY ? now - 89 * DAY : since;
+  // SimpleFIN asks for 45 days or less per request. Older history builds up on
+  // the device; only a long gap is worth a wider request (90 days is the cap).
+  const gap = data.fetchedAt ? now - data.fetchedAt : 0;
+  const from = now - (gap > 40 * DAY ? 89 : 44) * DAY;
   data.triedAt = now;
 
   try {
